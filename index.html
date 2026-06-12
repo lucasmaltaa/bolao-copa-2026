@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Bolão Copa 2026</title>
+<meta name="theme-color" content="#1a7f4b"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Bolão 2026"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;min-height:100vh}
+input,button{font-family:inherit;font-size:14px;outline:none}
+input{border:1px solid #ddd;border-radius:8px;padding:8px 10px;width:100%;background:#fff;color:#1a1a1a}
+input:focus{border-color:#1a7f4b}
+button{border:1px solid #ddd;border-radius:8px;padding:8px 14px;background:#fff;cursor:pointer;color:#1a1a1a}
+button:hover{background:#f0f0f0}
+button:active{transform:scale(0.98)}
+.btn-primary{background:#1a7f4b;color:#fff;border-color:#1a7f4b}
+.btn-primary:hover{background:#15693e}
+.btn-danger{color:#c0392b;border-color:#e8b4b0}
+.btn-warning{color:#b7770d;border-color:#f0d5a0}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:16px 20px;margin-bottom:10px}
+.badge{font-size:11px;padding:2px 8px;border-radius:6px;font-weight:500}
+.badge-open{background:#e8f4fd;color:#1a6fa8}
+.badge-closed{background:#fef9e7;color:#b7770d}
+.badge-done{background:#e8f6ef;color:#1a7f4b}
+#app{max-width:600px;margin:0 auto;padding:16px}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #e5e5e5;margin-bottom:20px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;border-radius:0;padding:8px 14px;font-size:14px;color:#888;cursor:pointer}
+.tab.active{border-bottom-color:#1a1a1a;color:#1a1a1a;font-weight:500}
+.game-teams{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0}
+.score-box{background:#f5f5f5;padding:2px 14px;border-radius:8px;font-weight:500;font-size:18px}
+.rank-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;margin-bottom:8px;background:#f9f9f9;border:1px solid #e5e5e5}
+.rank-row.me{background:#e8f4fd}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.section-title{font-weight:500;margin-bottom:12px;font-size:15px}
+.muted{color:#888;font-size:13px}
+.pts-good{color:#1a7f4b;font-weight:500;font-size:13px}
+.pts-mid{color:#1a6fa8;font-weight:500;font-size:13px}
+.pts-bad{color:#c0392b;font-weight:500;font-size:13px}
+.confirm-bar{display:flex;align-items:center;gap:8px;padding:8px;background:#fdf2f2;border-radius:8px;margin-bottom:8px}
+.edit-area{background:#f9f9f9;border-radius:8px;padding:10px;margin-bottom:8px}
+.guess-row{display:flex;gap:8px;align-items:center}
+.guess-row input{width:52px;text-align:center}
+.home-wrap{max-width:400px;margin:0 auto;padding:32px 16px}
+.home-wrap h1{font-size:22px;font-weight:500;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const ADMIN_PW = "copa2026";
+const DB = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+const FLAGS = {
+  "Canadá":"🇨🇦","Estados Unidos":"🇺🇸","México":"🇲🇽",
+  "Argentina":"🇦🇷","Brasil":"🇧🇷","Colômbia":"🇨🇴","Equador":"🇪🇨","Paraguai":"🇵🇾","Uruguai":"🇺🇾",
+  "Alemanha":"🇩🇪","Áustria":"🇦🇹","Bélgica":"🇧🇪","Bósnia e Herzegovina":"🇧🇦",
+  "Croácia":"🇭🇷","Escócia":"🏴󠁧󠁢󠁳󠁣󠁴󠁿","Espanha":"🇪🇸","França":"🇫🇷","Holanda":"🇳🇱",
+  "Inglaterra":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","Noruega":"🇳🇴","Portugal":"🇵🇹","República Tcheca":"🇨🇿",
+  "Suécia":"🇸🇪","Suíça":"🇨🇭","Turquia":"🇹🇷",
+  "África do Sul":"🇿🇦","Argélia":"🇩🇿","Cabo Verde":"🇨🇻","Costa do Marfim":"🇨🇮",
+  "Egito":"🇪🇬","Gana":"🇬🇭","Marrocos":"🇲🇦","RD Congo":"🇨🇩","Senegal":"🇸🇳","Tunísia":"🇹🇳",
+  "Arábia Saudita":"🇸🇦","Austrália":"🇦🇺","Catar":"🇶🇦","Coreia do Sul":"🇰🇷",
+  "Irã":"🇮🇷","Iraque":"🇮🇶","Japão":"🇯🇵","Jordânia":"🇯🇴","Uzbequistão":"🇺🇿",
+  "Curaçau":"🇨🇼","Haiti":"🇭🇹","Panamá":"🇵🇦","Nova Zelândia":"🇳🇿"
+};
+const flag = t => FLAGS[t] || "🏳️";
+
+let state = {
+  screen: "home",
+  tab: "jogos",
+  nickname: "",
+  isAdmin: false,
+  games: DB.get("bolao_games") || [],
+  users: DB.get("bolao_users") || [],
+  guesses: DB.get("bolao_guesses") || {},
+  newGame: { home:"", away:"", date:"", time:"" },
+  editId: null,
+  editInputs: {},
+  confirmDelete: null,
+  resultInputs: {},
+  guessInputs: {},
+  editingGuess: {},
+  adminPw: "",
+  nickInput: "",
+  adminError: ""
+};
+
+function save() {
+  DB.set("bolao_games", state.games);
+  DB.set("bolao_users", state.users);
+  DB.set("bolao_guesses", state.guesses);
+}
+
+function calcPts(guess, result) {
+  if (!guess || result.home === null) return null;
+  if (guess.home === result.home && guess.away === result.away) return 3;
+  const gw = guess.home > guess.away ? "h" : guess.home < guess.away ? "a" : "d";
+  const rw = result.home > result.away ? "h" : result.home < result.away ? "a" : "d";
+  return gw === rw ? 1 : 0;
+}
+
+function ranking() {
+  return state.users.map(u => {
+    let pts = 0;
+    state.games.forEach(g => {
+      if (g.result.home !== null) pts += calcPts(state.guesses[`${u}_${g.id}`], g.result) || 0;
+    });
+    return { name: u, pts };
+  }).sort((a,b) => b.pts - a.pts);
+}
+
+function sortedGames() {
+  return [...state.games].sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+}
+
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = state.screen === "home" ? renderHome() : renderMain();
+  bindEvents();
+}
+
+function renderHome() {
+  return `<div class="home-wrap">
+    <h1>🏆 Bolão Copa 2026</h1>
+    <p class="muted" style="margin-bottom:24px">Faça seus palpites e dispute com os amigos!</p>
+    <div class="card" style="margin-bottom:16px">
+      <p class="section-title">Entrar como participante</p>
+      <input id="nickInput" placeholder="Seu apelido" value="${esc(state.nickInput)}" style="margin-bottom:10px"/>
+      <button class="btn-primary" id="btnEnter" style="width:100%">Entrar</button>
+    </div>
+    <div class="card">
+      <p class="section-title">Acesso admin</p>
+      <input id="adminPw" type="password" placeholder="Senha" value="${esc(state.adminPw)}" style="margin-bottom:10px"/>
+      ${state.adminError ? `<p style="color:#c0392b;font-size:13px;margin-bottom:8px">${state.adminError}</p>` : ""}
+      <button class="btn-primary" id="btnAdmin" style="width:100%">Entrar como admin</button>
+    </div>
+  </div>`;
+}
+
+function renderMain() {
+  const tabs = ["jogos","ranking",...(state.isAdmin?["admin"]:[])];
+  return `
+    <div class="header">
+      <h2 style="font-size:18px;font-weight:500">🏆 Bolão Copa 2026</h2>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="muted">${state.isAdmin?"👑 Admin":esc(state.nickname)}</span>
+        <button id="btnLogout" style="font-size:12px;padding:3px 10px">Sair</button>
+      </div>
+    </div>
+    <div class="tabs">
+      ${tabs.map(t=>`<button class="tab${state.tab===t?" active":""}" data-tab="${t}">${t.charAt(0).toUpperCase()+t.slice(1)}</button>`).join("")}
+    </div>
+    ${state.tab==="jogos"?renderJogos():state.tab==="ranking"?renderRanking():renderAdmin()}
+  `;
+}
+
+function renderJogos() {
+  const games = sortedGames();
+  if (!games.length) return `<p class="muted">Nenhum jogo cadastrado ainda.</p>`;
+  return games.map(g => {
+    const hasResult = g.result.home !== null;
+    const myGuess = state.nickname ? state.guesses[`${state.nickname}_${g.id}`] : null;
+    const pts = myGuess ? calcPts(myGuess, g.result) : null;
+    const badge = hasResult ? `<span class="badge badge-done">Encerrado</span>` : g.closed ? `<span class="badge badge-closed">Fechado</span>` : `<span class="badge badge-open">Aberto</span>`;
+    let guessSection = "";
+    if (state.nickname && !state.isAdmin) {
+      if (myGuess && !state.editingGuess[g.id]) {
+        const ptsHtml = pts !== null ? `<span class="${pts===3?"pts-good":pts===1?"pts-mid":"pts-bad"}">${pts===3?"🎯 +3 pts":pts===1?"✅ +1 pt":"❌ 0 pts"}</span>` : "";
+        const alterBtn = !g.closed && !hasResult ? `<button class="btn-alter-guess" data-id="${g.id}" data-home="${myGuess.home}" data-away="${myGuess.away}" style="font-size:12px;padding:3px 10px">Alterar</button>` : "";
+        guessSection = `<div style="border-top:1px solid #eee;padding-top:10px;display:flex;align-items:center;justify-content:space-between">
+          <span class="muted">Seu palpite: <strong>${myGuess.home} × ${myGuess.away}</strong></span>
+          <div style="display:flex;gap:8px;align-items:center">${ptsHtml}${alterBtn}</div>
+        </div>`;
+      } else if (!g.closed) {
+        const h = state.guessInputs[g.id]?.home ?? "";
+        const a = state.guessInputs[g.id]?.away ?? "";
+        guessSection = `<div style="border-top:1px solid #eee;padding-top:10px">
+          <div class="guess-row">
+            <input type="number" min="0" max="20" placeholder="0" value="${h}" class="gi-home" data-id="${g.id}" style="width:52px;text-align:center"/>
+            <span class="muted">×</span>
+            <input type="number" min="0" max="20" placeholder="0" value="${a}" class="gi-away" data-id="${g.id}" style="width:52px;text-align:center"/>
+            <button class="btn-primary btn-confirm-guess" data-id="${g.id}" style="flex:1">Confirmar palpite</button>
+          </div>
+        </div>`;
+      } else if (!myGuess) {
+        guessSection = `<div style="border-top:1px solid #eee;padding-top:10px"><p class="muted">Palpites encerrados.</p></div>`;
+      }
+    }
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span class="muted">${g.date.split("-").reverse().join("/")} às ${g.time}</span>${badge}
+      </div>
+      <div class="game-teams">
+        <span style="font-weight:500">${flag(g.home)} ${esc(g.home)}</span>
+        ${hasResult ? `<span class="score-box">${g.result.home} × ${g.result.away}</span>` : `<span class="muted">×</span>`}
+        <span style="font-weight:500">${esc(g.away)} ${flag(g.away)}</span>
+      </div>
+      ${guessSection}
+    </div>`;
+  }).join("");
+}
+
+function renderRanking() {
+  const r = ranking();
+  if (!r.length) return `<p class="muted">Nenhum participante ainda.</p>`;
+  const medals = ["🥇","🥈","🥉"];
+  return r.map((u,i) => `
+    <div class="rank-row${u.name===state.nickname?" me":""}">
+      <span style="font-size:18px;width:32px;text-align:center">${medals[i]||`${i+1}º`}</span>
+      <span style="flex:1;font-weight:${u.name===state.nickname?500:400}">${esc(u.name)}${u.name===state.nickname?" (você)":""}</span>
+      <span style="font-weight:500;font-size:16px">${u.pts} pts</span>
+    </div>`).join("");
+}
+
+function renderAdmin() {
+  const ng = state.newGame;
+  return `
+    <div class="card" style="background:#f9f9f9">
+      <p class="section-title">Adicionar jogo</p>
+      <div class="grid2" style="margin-bottom:8px">
+        <input id="ng-home" placeholder="Time da casa" value="${esc(ng.home)}"/>
+        <input id="ng-away" placeholder="Time visitante" value="${esc(ng.away)}"/>
+        <input id="ng-date" type="date" value="${ng.date}"/>
+        <input id="ng-time" type="time" value="${ng.time}"/>
+      </div>
+      <button class="btn-primary" id="btnAddGame" style="width:100%">Adicionar jogo</button>
+    </div>
+    <p class="section-title">Gerenciar jogos</p>
+    ${sortedGames().length===0?`<p class="muted">Nenhum jogo cadastrado.</p>`:""}
+    ${sortedGames().map(g => {
+      const hasResult = g.result.home !== null;
+      const rh = state.resultInputs[g.id]?.home ?? "";
+      const ra = state.resultInputs[g.id]?.away ?? "";
+      let body = "";
+      if (state.editId === g.id) {
+        const ei = state.editInputs;
+        body = `<div class="edit-area">
+          <div class="grid2" style="margin-bottom:8px">
+            <input class="ei-home" placeholder="Time da casa" value="${esc(ei.home)}"/>
+            <input class="ei-away" placeholder="Time visitante" value="${esc(ei.away)}"/>
+            <input class="ei-date" type="date" value="${ei.date}"/>
+            <input class="ei-time" type="time" value="${ei.time}"/>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-primary btn-save-edit" style="flex:1">Salvar alterações</button>
+            <button class="btn-cancel-edit">Cancelar</button>
+          </div>
+        </div>`;
+      } else if (state.confirmDelete === g.id) {
+        body = `<div class="confirm-bar">
+          <span style="flex:1;font-size:13px;color:#c0392b">Apagar este jogo?</span>
+          <button class="btn-danger btn-confirm-del" data-id="${g.id}" style="font-size:12px;padding:3px 10px">Sim, apagar</button>
+          <button class="btn-cancel-del" style="font-size:12px;padding:3px 10px">Cancelar</button>
+        </div>`;
+      } else if (hasResult) {
+        body = `<div style="display:flex;align-items:center;justify-content:space-between">
+          <p style="font-size:13px;color:#1a7f4b">Resultado: ${g.result.home} × ${g.result.away}</p>
+          <button class="btn-warning btn-reset" data-id="${g.id}" style="font-size:12px;padding:3px 10px">Resetar</button>
+        </div>`;
+      } else {
+        body = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          ${!g.closed?`<button class="btn-close-game" data-id="${g.id}" style="font-size:13px;padding:4px 12px">Fechar palpites</button>`:""}
+          <input type="number" min="0" max="20" placeholder="Casa" value="${rh}" class="ri-home" data-id="${g.id}" style="width:52px;text-align:center"/>
+          <span class="muted">×</span>
+          <input type="number" min="0" max="20" placeholder="Fora" value="${ra}" class="ri-away" data-id="${g.id}" style="width:52px;text-align:center"/>
+          <button class="btn-launch" data-id="${g.id}" style="font-size:13px;padding:4px 12px">Lançar resultado</button>
+        </div>`;
+      }
+      const showEditDel = state.editId !== g.id && state.confirmDelete !== g.id;
+      return `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+          <div>
+            <span style="font-weight:500">${flag(g.home)} ${esc(g.home)} × ${esc(g.away)} ${flag(g.away)}</span>
+            <p class="muted" style="margin-top:2px">${g.date.split("-").reverse().join("/")} às ${g.time}</p>
+          </div>
+          ${showEditDel?`<div style="display:flex;gap:6px">
+            <button class="btn-edit" data-id="${g.id}" style="font-size:12px;padding:3px 10px">Editar</button>
+            <button class="btn-danger btn-del" data-id="${g.id}" style="font-size:12px;padding:3px 10px">Apagar</button>
+          </div>`:""}
+        </div>
+        ${body}
+      </div>`;
+    }).join("")}
+  `;
+}
+
+function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function bindEvents() {
+  const on = (sel, ev, fn) => document.querySelectorAll(sel).forEach(el => el.addEventListener(ev, fn));
+  const val = id => (document.getElementById(id)||{}).value || "";
+
+  // home
+  const ni = document.getElementById("nickInput");
+  if (ni) ni.addEventListener("input", e => state.nickInput = e.target.value);
+  const ap = document.getElementById("adminPw");
+  if (ap) ap.addEventListener("input", e => state.adminPw = e.target.value);
+  const be = document.getElementById("btnEnter");
+  if (be) be.addEventListener("click", () => {
+    const n = state.nickInput.trim();
+    if (!n) return;
+    if (!state.users.includes(n)) { state.users.push(n); DB.set("bolao_users", state.users); }
+    state.nickname = n; state.screen = "main"; state.tab = "jogos"; render();
+  });
+  if (ni) ni.addEventListener("keydown", e => e.key==="Enter" && be && be.click());
+  const ba = document.getElementById("btnAdmin");
+  if (ba) ba.addEventListener("click", () => {
+    if (state.adminPw === ADMIN_PW) { state.isAdmin = true; state.adminError = ""; state.screen = "main"; state.tab = "jogos"; render(); }
+    else { state.adminError = "Senha incorreta."; render(); }
+  });
+  if (ap) ap.addEventListener("keydown", e => e.key==="Enter" && ba && ba.click());
+
+  // logout
+  const bl = document.getElementById("btnLogout");
+  if (bl) bl.addEventListener("click", () => { state.screen="home"; state.isAdmin=false; state.nickname=""; state.nickInput=""; state.adminPw=""; state.adminError=""; render(); });
+
+  // tabs
+  on(".tab","click", e => { state.tab = e.target.dataset.tab; render(); });
+
+  // new game inputs
+  ["home","away","date","time"].forEach(f => {
+    const el = document.getElementById(`ng-${f}`);
+    if (el) el.addEventListener("input", e => state.newGame[f] = e.target.value);
+  });
+  const bag = document.getElementById("btnAddGame");
+  if (bag) bag.addEventListener("click", () => {
+    const ng = state.newGame;
+    if (!ng.home||!ng.away||!ng.date||!ng.time) return;
+    state.games.push({ id: Date.now(), ...ng, closed: false, result:{ home:null, away:null } });
+    state.newGame = {home:"",away:"",date:"",time:""};
+    save(); render();
+  });
+
+  // edit game
+  on(".btn-edit","click", e => {
+    const id = +e.target.dataset.id;
+    const g = state.games.find(x=>x.id===id);
+    state.editId = id; state.confirmDelete = null;
+    state.editInputs = { home:g.home, away:g.away, date:g.date, time:g.time };
+    render();
+  });
+  ["home","away","date","time"].forEach(f => {
+    const el = document.querySelector(`.ei-${f}`);
+    if (el) el.addEventListener("input", e => state.editInputs[f] = e.target.value);
+  });
+  const bse = document.querySelector(".btn-save-edit");
+  if (bse) bse.addEventListener("click", () => {
+    state.games = state.games.map(g => g.id===state.editId ? {...g,...state.editInputs} : g);
+    state.editId = null; save(); render();
+  });
+  const bce = document.querySelector(".btn-cancel-edit");
+  if (bce) bce.addEventListener("click", () => { state.editId = null; render(); });
+
+  // delete
+  on(".btn-del","click", e => { state.confirmDelete = +e.target.dataset.id; state.editId = null; render(); });
+  on(".btn-confirm-del","click", e => {
+    state.games = state.games.filter(g => g.id !== +e.target.dataset.id);
+    state.confirmDelete = null; save(); render();
+  });
+  on(".btn-cancel-del","click", () => { state.confirmDelete = null; render(); });
+
+  // close game
+  on(".btn-close-game","click", e => {
+    const id = +e.target.dataset.id;
+    state.games = state.games.map(g => g.id===id ? {...g,closed:true} : g);
+    save(); render();
+  });
+
+  // result inputs
+  on(".ri-home","input", e => {
+    const id = +e.target.dataset.id;
+    state.resultInputs[id] = {...(state.resultInputs[id]||{}), home: e.target.value};
+  });
+  on(".ri-away","input", e => {
+    const id = +e.target.dataset.id;
+    state.resultInputs[id] = {...(state.resultInputs[id]||{}), away: e.target.value};
+  });
+  on(".btn-launch","click", e => {
+    const id = +e.target.dataset.id;
+    const r = state.resultInputs[id];
+    if (!r||r.home===""||r.away==="") return;
+    state.games = state.games.map(g => g.id===id ? {...g,closed:true,result:{home:+r.home,away:+r.away}} : g);
+    save(); render();
+  });
+
+  // reset
+  on(".btn-reset","click", e => {
+    const id = +e.target.dataset.id;
+    state.games = state.games.map(g => g.id===id ? {...g,closed:false,result:{home:null,away:null}} : g);
+    save(); render();
+  });
+
+  // guess inputs
+  on(".gi-home","input", e => {
+    const id = +e.target.dataset.id;
+    state.guessInputs[id] = {...(state.guessInputs[id]||{}), home: e.target.value};
+  });
+  on(".gi-away","input", e => {
+    const id = +e.target.dataset.id;
+    state.guessInputs[id] = {...(state.guessInputs[id]||{}), away: e.target.value};
+  });
+  on(".btn-confirm-guess","click", e => {
+    const id = +e.target.dataset.id;
+    const g = state.guessInputs[id];
+    if (!g||g.home===""||g.away==="") return;
+    state.guesses[`${state.nickname}_${id}`] = {home:+g.home, away:+g.away};
+    state.editingGuess[id] = false;
+    save(); render();
+  });
+
+  // alter guess
+  on(".btn-alter-guess","click", e => {
+    const id = +e.target.dataset.id;
+    state.editingGuess[id] = true;
+    state.guessInputs[id] = { home: e.target.dataset.home, away: e.target.dataset.away };
+    render();
+  });
+}
+
+render();
+
+
+</script>
+</body>
+</html>
